@@ -1,0 +1,3 @@
+#!/bin/bash
+# Executes the main.py script with Python
+python3 main.py
