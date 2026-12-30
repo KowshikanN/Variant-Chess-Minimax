@@ -1,32 +1,30 @@
-import sys
-from edges import Board
-from algo import MinimaxAI
+import pygame
 
-if __name__ == '__main__':
-    # Reads the input board and gets the time
-    input_board = sys.stdin.read()
-    lines = input_board.splitlines()
-    
-    # Gets the time that is remaining from the input file
-    time_left = int(lines[0].split()[2])
+from gui.settings import WINDOW_SIZE
 
-    # Sets the depth making it based on the time remaining
-    if time_left > 30000:
-        depth = 5
-    else:
-        depth = 3
+# pygame setup
+pygame.init()
+screen = pygame.display.set_mode(WINDOW_SIZE)
+clock = pygame.time.Clock()
+running = True
 
-    # Goes through the board from the input file
-    board = Board.from_string(input_board)
+while running:
+    # poll for events
+    # pygame.QUIT event means the user clicked X to close your window
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
 
-    # Initializes the created Minimax AI with the selected depth based on time
-    ai = MinimaxAI(max_depth=depth)
+    # fill the screen with a color to wipe away anything from last frame
+    screen.fill("purple")
 
-    # Gets the best move based on the created minimax algo
-    _, best_move = ai.minimax(board, depth=depth, maximizing_the_player=True)
+    # RENDER YOUR GAME HERE
 
-    # Outputs the board of the best move from the algo to board.out
-    if best_move:
-        print(best_move.to_string())
-    else:
-        print("No valid moves available.")
+    pygame.draw.line(screen, "green", (0,0), (50,50), width=10)
+
+    # flip() the display to put your work on screen
+    pygame.display.flip()
+
+    clock.tick(60)  # limits FPS to 60
+
+pygame.quit()
