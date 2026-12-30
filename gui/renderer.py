@@ -16,3 +16,6 @@ def draw_board(surface, board):
                 pygame.draw.rect(surface, DARK_SQUARE, (x_pixels, y_pixels, SQUARE_SIZE, SQUARE_SIZE))
             else:
                 pygame.draw.rect(surface, LIGHT_SQUARE, (x_pixels, y_pixels, SQUARE_SIZE, SQUARE_SIZE))
+
+def draw_pieces(surface, board, piece_image):
+    return
