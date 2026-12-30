@@ -1,9 +1,14 @@
-# settings for the game.
+# Settings for the game.
 WINDOW_SIZE = (1280, 720)
 FPS = 60
 
 BOARD_SIZE = 8
 SQUARE_SIZE = 80
+
+# Centering offset for drawing tiles
+BOARD_PX = BOARD_SIZE * SQUARE_SIZE
+OFFSET_X = (WINDOW_SIZE[0] - BOARD_PX) // 2
+OFFSET_Y = (WINDOW_SIZE[1] - BOARD_PX) // 2
 
 LIGHT_SQUARE = (235, 236, 208)
 DARK_SQUARE = (119, 149, 86)

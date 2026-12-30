@@ -1,12 +1,16 @@
 import pygame
 
-from gui.settings import WINDOW_SIZE
+from gui.settings import WINDOW_SIZE, BACKGROUND_COLOR
+from gui.renderer import draw_board
+from edges import Board
 
 # pygame setup
 pygame.init()
 screen = pygame.display.set_mode(WINDOW_SIZE)
 clock = pygame.time.Clock()
 running = True
+
+board = Board(board={}, turn="w")
 
 while running:
     # poll for events
@@ -16,11 +20,12 @@ while running:
             running = False
 
     # fill the screen with a color to wipe away anything from last frame
-    screen.fill("purple")
+    screen.fill(BACKGROUND_COLOR)
 
     # RENDER YOUR GAME HERE
 
-    pygame.draw.line(screen, "green", (0,0), (50,50), width=10)
+    draw_board(screen, board)
+            
 
     # flip() the display to put your work on screen
     pygame.display.flip()
