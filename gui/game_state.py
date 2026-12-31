@@ -1,4 +1,4 @@
-from edges import Board, Bishop, Canon, Queen, King, Peon
+from edges import Board, Bishop, Canon, Queen, King, Peon, Knight, Rook
 
 
 def create_test_board() -> Board:
@@ -7,7 +7,9 @@ def create_test_board() -> Board:
         ((5, 0), Bishop, "w"),
         ((2, 0), Canon, "w"),  
         ((3, 0), Queen, "w"),  
-        ((4, 0), King, "w"),   
+        ((4, 0), King, "w"),
+        ((1, 0), Knight, "w"),   
+        ((6, 0), Knight, "w"),
         ((0, 1), Peon, "w"),
         ((1, 1), Peon, "w"),
         ((2, 1), Peon, "w"),
@@ -20,6 +22,10 @@ def create_test_board() -> Board:
         ((2, 7), Canon, "b"),  
         ((3, 7), Queen, "b"),  
         ((4, 7), King, "b"), 
+        ((1, 7), Knight, "b"),
+        ((6, 7), Knight, "b"),
+        ((0, 7), Rook, "b"),
+        ((7, 7), Rook, "b"),
         ((0, 6), Peon, "b"),
         ((1, 6), Peon, "b"),
         ((2, 6), Peon, "b"),

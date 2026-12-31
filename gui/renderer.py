@@ -21,7 +21,7 @@ def draw_board(surface, board):
                 pygame.draw.rect(surface, LIGHT_SQUARE, (x_pixels, y_pixels, SQUARE_SIZE, SQUARE_SIZE))
 
 def load_chess_sprites():
-    sprites = ['bB', 'bC', 'wB', 'wC', 'bK', 'wK', 'bQ', 'wQ', 'bP', 'wP']
+    sprites = ['bB', 'bC', 'wB', 'wC', 'bK', 'wK', 'bQ', 'wQ', 'bP', 'wP', 'bF', 'wF', 'bN', 'wN', 'bR']
 
     for sprite in sprites:
         PIECES[sprite] = pygame.transform.scale(pygame.image.load("./assets/" + sprite + ".png").convert_alpha(), (SQUARE_SIZE, SQUARE_SIZE))
