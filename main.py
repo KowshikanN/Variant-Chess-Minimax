@@ -38,10 +38,12 @@ while running:
     draw_board(screen, state.board)
     draw_highlights(screen, state)
     draw_pieces(screen, state.board)
-            
 
     # flip() the display to put your work on screen
     pygame.display.flip()
+
+    if running and state.is_ai_turn():
+        state.make_ai_move()
 
     clock.tick(60)  # limits FPS to 60
 

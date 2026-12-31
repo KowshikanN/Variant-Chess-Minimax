@@ -1,4 +1,5 @@
 from edges import Board, Bishop, Canon, Queen, King, Peon, Knight, Rook, Zombie, Catapult
+from algo import MinimaxAI
 
 def create_test_board() -> Board:
     board = Board(board={}, turn="w")
@@ -59,12 +60,47 @@ def _captured_squares(current: Board, candidate: Board) -> set[tuple[int, int]]:
     return {pos for pos in current.board if pos not in candidate.board}
 
 class GameState:
-    def __init__(self, board: Board | None = None) -> None:
+    def __init__(self, board: Board | None = None, ai_color: str | None = "b", ai_depth: int = 2) -> None:
         self.board = board if board is not None else create_test_board()
         self.selected_pos: tuple[int, int] | None = None
         self.legal_boards: list[Board] = []
 
+        # Sets up AI colour, search depth and max search depth
+        self.ai_color = ai_color
+        self.ai = MinimaxAI(max_depth=ai_depth) if ai_color else None
+        self.ai_depth = ai_depth
+
+    def is_ai_turn(self) -> bool:
+        return self.ai is not None and self.board.turn == self.ai_color
+
+    def make_ai_move(self) -> None:
+        if not self.is_ai_turn():
+            return
+
+        # Clear any stale selection/highlights before AI makes a move
+        self.selected_pos = None
+        self.legal_boards = []
+
+        _, best_move = self.ai.minimax(
+            self.board,
+            depth=self.ai_depth,
+            maximizing_the_player=True,
+        )
+
+        if best_move is None:
+            return
+
+        committed = best_move.copy()
+        if not committed.contagion_applied:
+            committed.contagion()
+        committed.turn = _opponent_turn(self.board.turn)
+        self.board = committed
+
     def handle_click(self, pos: tuple[int, int]) -> None:
+        # Checks for AI turn
+        if self.is_ai_turn():
+            return
+        
         clicked_piece = self.board.board.get(pos)
 
         if self.selected_pos is None:
