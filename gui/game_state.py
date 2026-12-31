@@ -1,5 +1,4 @@
-from edges import Board, Bishop, Canon, Queen, King, Peon, Knight, Rook
-
+from edges import Board, Bishop, Canon, Queen, King, Peon, Knight, Rook, Zombie, Catapult
 
 def create_test_board() -> Board:
     board = Board(board={}, turn="w")
@@ -10,6 +9,9 @@ def create_test_board() -> Board:
         ((4, 0), King, "w"),
         ((1, 0), Knight, "w"),   
         ((6, 0), Knight, "w"),
+        ((0, 0), Catapult, "w"),
+        ((7, 0), Rook, "w"),
+        ((4, 1), Zombie, "w"),
         ((0, 1), Peon, "w"),
         ((1, 1), Peon, "w"),
         ((2, 1), Peon, "w"),
@@ -24,8 +26,9 @@ def create_test_board() -> Board:
         ((4, 7), King, "b"), 
         ((1, 7), Knight, "b"),
         ((6, 7), Knight, "b"),
-        ((0, 7), Rook, "b"),
+        ((0, 7), Catapult, "b"),
         ((7, 7), Rook, "b"),
+        ((4, 6), Zombie, "b"),
         ((0, 6), Peon, "b"),
         ((1, 6), Peon, "b"),
         ((2, 6), Peon, "b"),
@@ -39,9 +42,114 @@ def create_test_board() -> Board:
         board.board[pos] = cls(color, board, pos)
     return board
 
+def _opponent_turn(turn: str) -> str:
+    return "b" if turn == "w" else "w"
+
+def _board_differs(current: Board, candidate: Board) -> bool:
+    if set(current.board.keys()) != set(candidate.board.keys()):
+        return True
+    for pos, piece in current.board.items():
+        other = candidate.board.get(pos)
+        if other is None or other.color != piece.color or type(other) is not type(piece):
+            return True
+    return False
+
+
+def _captured_squares(current: Board, candidate: Board) -> set[tuple[int, int]]:
+    return {pos for pos in current.board if pos not in candidate.board}
 
 class GameState:
     def __init__(self, board: Board | None = None) -> None:
         self.board = board if board is not None else create_test_board()
         self.selected_pos: tuple[int, int] | None = None
         self.legal_boards: list[Board] = []
+
+    def handle_click(self, pos: tuple[int, int]) -> None:
+        clicked_piece = self.board.board.get(pos)
+
+        if self.selected_pos is None:
+            if clicked_piece is not None and clicked_piece.color == self.board.turn:
+                self.selected_pos = pos
+                self.legal_boards = clicked_piece.next()
+            return
+
+        if pos == self.selected_pos:
+            self.selected_pos = None
+            self.legal_boards = []
+            return
+
+        if clicked_piece is not None and clicked_piece.color == self.board.turn:
+            self.selected_pos = pos
+            self.legal_boards = clicked_piece.next()
+            return
+
+        moving_piece = self.board.board.get(self.selected_pos)
+        if moving_piece is None:
+            self.selected_pos = None
+            self.legal_boards = []
+            return
+
+        for candidate in self.legal_boards:
+            dest_piece = candidate.board.get(pos)
+            is_normal_move = (
+                dest_piece is not None
+                and dest_piece.color == self.board.turn
+                and isinstance(dest_piece, moving_piece.__class__)
+                and self.selected_pos not in candidate.board
+            )
+            captured = _captured_squares(self.board, candidate)
+            is_canon_fire = (
+                isinstance(moving_piece, Canon)
+                and candidate.board.get(self.selected_pos) is not None
+                and pos in captured
+            )
+            is_catapult_sling = (
+                isinstance(moving_piece, Catapult)
+                and candidate.board.get(self.selected_pos) is not None
+                and dest_piece is not None
+                and dest_piece.color == self.board.turn
+                and pos != self.selected_pos
+                and _board_differs(self.board, candidate)
+            )
+            if is_normal_move or is_canon_fire or is_catapult_sling:
+                committed = candidate.copy()
+                if not committed.contagion_applied:
+                    committed.contagion()
+                committed.turn = _opponent_turn(self.board.turn)
+                committed.contagion_applied = False
+                self.board = committed
+                self.selected_pos = None
+                self.legal_boards = []
+                return
+
+    def get_highlight_squares(self) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+        """
+        Returns (move_squares, fire_squares) for the currently selected piece.
+        """
+        move_squares: set[tuple[int, int]] = set()
+        fire_squares: set[tuple[int, int]] = set()
+
+        if self.selected_pos is None or not self.legal_boards:
+            return move_squares, fire_squares
+
+        selected_piece = self.board.board.get(self.selected_pos)
+
+        for candidate in self.legal_boards:
+            # 1. Canon diagonal shot: piece stays at selected_pos, enemy/cleared squares disappear
+            if isinstance(selected_piece, Canon) and self.selected_pos in candidate.board:
+                for pos in self.board.board:
+                    if pos != self.selected_pos and pos not in candidate.board:
+                        fire_squares.add(pos)
+                continue
+
+            # 2. Normal move or Catapult sling: a piece appears on a new/different square
+            for pos, piece in candidate.board.items():
+                if pos == self.selected_pos:
+                    continue
+                prev_piece = self.board.board.get(pos)
+                if prev_piece is None or prev_piece.color != piece.color or type(prev_piece) is not type(piece):
+                    move_squares.add(pos)
+
+        return move_squares, fire_squares
+
+

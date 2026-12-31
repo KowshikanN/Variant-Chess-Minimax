@@ -338,8 +338,16 @@ class Board:
         if (x, y) in self.board:
             del self.board[(x, y)]
 
+    # def copy(self):
+    #     return Board(self.board.copy(), self.turn)
+
     def copy(self):
-        return Board(self.board.copy(), self.turn)
+        new_board = Board({}, self.turn)
+        for pos, piece in self.board.items():
+            new_board.board[pos] = piece.__class__(piece.color, new_board, pos)
+        new_board.contagion_applied = self.contagion_applied
+        return new_board
+
 
     def contagion(self):
         """
