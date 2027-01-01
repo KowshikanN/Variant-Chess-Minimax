@@ -32,6 +32,7 @@ def _piece_symbol(piece) -> str:
             return symbol
     return "?"
 
+# Draws the pieces that are active on the board
 def draw_pieces(surface, board, pieces=PIECES):
     for (x, y), piece in board.board.items():
         symbol = _piece_symbol(piece)
@@ -40,17 +41,20 @@ def draw_pieces(surface, board, pieces=PIECES):
         if sprite is None:
             continue
 
+        # Flipped y coordinates to normalize the board (Board y=0 is the bottom rank, while Pygame y=0 is the top of the screen)
         draw_y = 7 - y
         x_pixels = OFFSET_X + (x * SQUARE_SIZE)
         y_pixels = OFFSET_Y + (draw_y * SQUARE_SIZE)
         surface.blit(sprite, (x_pixels, y_pixels))
 
+# Converts the board coordinates into a pygame.Rect
 def board_to_screen_rect(pos: tuple[int, int]) -> pygame.Rect:
     x, y = pos
     screen_x = OFFSET_X + x * SQUARE_SIZE
     screen_y = OFFSET_Y + (7 - y) * SQUARE_SIZE  # matches your boardY = 7 - mouseY mapping
     return pygame.Rect(screen_x, screen_y, SQUARE_SIZE, SQUARE_SIZE)
 
+# Draws selection borders, legal move/sling markers, and Canon firing highlights.
 def draw_highlights(screen: pygame.Surface, state) -> None:
     if state.selected_pos is None:
         return
@@ -84,3 +88,33 @@ def draw_highlights(screen: pygame.Surface, state) -> None:
         overlay.fill((248, 113, 113, 85))
         screen.blit(overlay, rect.topleft)
         pygame.draw.rect(screen, (239, 68, 68), rect, width=2)
+
+# Draws the game over and resart UI
+def draw_game_over(screen: pygame.Surface, state) -> pygame.Rect | None:
+    if state.winner is None:
+        return None
+
+    # Dim the board when Game Over active
+    w, h = screen.get_size()
+    dim = pygame.Surface((w, h), pygame.SRCALPHA)
+    dim.fill((9, 10, 13, 195))
+    screen.blit(dim, (0, 0))
+
+    title_font = pygame.font.SysFont(None, 56)
+    btn_font = pygame.font.SysFont(None, 30)
+
+    # Winner title
+    message = "Player Wins!" if state.winner == "player" else "AI Wins!"
+    title_surf = title_font.render(message, True, (244, 244, 245))
+    title_rect = title_surf.get_rect(center=(w // 2, h // 2 - 45))
+    screen.blit(title_surf, title_rect)
+
+    # Restart Button
+    btn_rect = pygame.Rect(0, 0, 190, 52)
+    btn_rect.center = (w // 2, h // 2 + 35)
+    pygame.draw.rect(screen, (56, 189, 248), btn_rect, border_radius=8)
+
+    btn_surf = btn_font.render("Restart", True, (9, 10, 13))
+    screen.blit(btn_surf, btn_surf.get_rect(center=btn_rect.center))
+
+    return btn_rect

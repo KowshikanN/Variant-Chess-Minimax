@@ -70,10 +70,41 @@ class GameState:
         self.ai = MinimaxAI(max_depth=ai_depth) if ai_color else None
         self.ai_depth = ai_depth
 
+        # Win condition state player or ai or None
+        self.winner: str | None = self.check_game_over()
+
+    # Checks for win condition (either king has been captured)
+    def check_game_over(self) -> str | None:
+        has_white_king = any(
+            isinstance(p, King) and p.color == "w" for p in self.board.board.values()
+        )
+        has_black_king = any(
+            isinstance(p, King) and p.color == "b" for p in self.board.board.values()
+        )
+        if not has_black_king:
+            return "player"
+        if not has_white_king:
+            return "ai"
+        return None
+
+    # Reset for the game, clears everything
+    def reset(self) -> None:
+        self.board = create_test_board()
+        self.selected_pos = None
+        self.legal_boards = []
+        self.winner = self.check_game_over()
+
+    # AI turn is not player turn
     def is_ai_turn(self) -> bool:
         return self.ai is not None and self.board.turn == self.ai_color
 
     def make_ai_move(self) -> None:
+
+        # Checks if the game is over
+        if self.winner is not None:
+            return
+        
+        # Checks for AI turn
         if not self.is_ai_turn():
             return
 
@@ -95,25 +126,34 @@ class GameState:
             committed.contagion()
         committed.turn = _opponent_turn(self.board.turn)
         self.board = committed
+        self.winner = self.check_game_over()
 
     def handle_click(self, pos: tuple[int, int]) -> None:
+
+        # Checks if the game is over and ignore any further inputs
+        if self.winner is not None:
+            return
+
         # Checks for AI turn
         if self.is_ai_turn():
             return
         
         clicked_piece = self.board.board.get(pos)
 
+        # First click selects a friendly piece and compute its candidate boards
         if self.selected_pos is None:
             if clicked_piece is not None and clicked_piece.color == self.board.turn:
                 self.selected_pos = pos
                 self.legal_boards = clicked_piece.next()
             return
 
+        # Reclicking the already selected piece deselects it
         if pos == self.selected_pos:
             self.selected_pos = None
             self.legal_boards = []
             return
 
+        # Click another friendly piece to switch the selected peice
         if clicked_piece is not None and clicked_piece.color == self.board.turn:
             self.selected_pos = pos
             self.legal_boards = clicked_piece.next()
@@ -125,6 +165,7 @@ class GameState:
             self.legal_boards = []
             return
 
+        # Figures out if the move is a normal move, Canon shot, or sling
         for candidate in self.legal_boards:
             dest_piece = candidate.board.get(pos)
             is_normal_move = (
@@ -149,6 +190,7 @@ class GameState:
             )
             if is_normal_move or is_canon_fire or is_catapult_sling:
                 committed = candidate.copy()
+                # Applies contagion if it hasnt been done before flipping turn
                 if not committed.contagion_applied:
                     committed.contagion()
                 committed.turn = _opponent_turn(self.board.turn)
@@ -156,6 +198,7 @@ class GameState:
                 self.board = committed
                 self.selected_pos = None
                 self.legal_boards = []
+                self.winner = self.check_game_over()
                 return
 
     def get_highlight_squares(self) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
@@ -171,14 +214,14 @@ class GameState:
         selected_piece = self.board.board.get(self.selected_pos)
 
         for candidate in self.legal_boards:
-            # 1. Canon diagonal shot: piece stays at selected_pos, enemy/cleared squares disappear
+            # Canon diagonal shot: piece stays at selected_pos, enemy/cleared squares disappear
             if isinstance(selected_piece, Canon) and self.selected_pos in candidate.board:
                 for pos in self.board.board:
                     if pos != self.selected_pos and pos not in candidate.board:
                         fire_squares.add(pos)
                 continue
 
-            # 2. Normal move or Catapult sling: a piece appears on a new/different square
+            # Normal move or Catapult sling: a piece appears on a new/different square
             for pos, piece in candidate.board.items():
                 if pos == self.selected_pos:
                     continue
