@@ -53,7 +53,7 @@ The opponent is powered by `MinimaxAI` using **Minimax with Alpha-Beta Pruning**
 
 ---
 
-## Project Structure (Typical Layout)
+## Project Structure
 
 ```mermaid
 
